@@ -168,7 +168,7 @@ include struct
     | CCatch (body, e_label, handler) ->
       fprintf
         ppf
-        "@[<v>@[(catch@ %a@]@ @[with (%d)@ %a@]@])"
+        "@[<v>@[(catch@ %a@]@ @[with (%d)@ %a)@]@]"
         helper
         body
         e_label
