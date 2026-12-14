@@ -185,7 +185,6 @@ module Addr_of_local = struct
   let args : (Ident.t, Machine.reg) Hashtbl.t = Hashtbl.create 32
   let last_pos = ref 0
   let get_locals_count () = !last_pos
-  let current : Ident.t option ref = ref None
 
   let clear () =
     Hashtbl.clear store;
@@ -1052,9 +1051,7 @@ let generate_body is_toplevel body =
            printfn ppf "\t; calling %S" f; *)
       if expected_arity = formal_arity
       then
-        if
-          (* emit_comment "Full application of arity = %d" expected_arity; *)
-          Opts.is_permitted TailCall && is_tailcall dest
+        if Opts.is_permitted TailCall && is_tailcall dest
         then (
           compute_args_for_call ~f (arg1 :: args);
           emit_comment "Init tail call with %d args" formal_arity;
@@ -1701,9 +1698,7 @@ let codegen ?(wrap_main_into_start = true) anf file =
              | _ -> failwith "not implemented")
           pats;
         log "\nGenerating function %a" Ident.pp name;
-        Addr_of_local.current := Some name;
         generate_body is_toplevel body;
-        Addr_of_local.current := None;
         Addr_of_local.remove_args names;
         print_epilogue ppf name.hum_name;
         Machine.flush_queue ppf

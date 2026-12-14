@@ -33,6 +33,9 @@ main:
   sd zero, 8(sp) # loc for temp2
   sd zero, 16(sp) # loc for temp1
   sd ra, 24(sp)
+  addi sp, sp, -16 # allocate space for args
+  sd s0, (sp)
+  mv s0, a0
   addi sp, sp, -16
   sd ra, 8(sp)
   li a0, 4
@@ -52,26 +55,28 @@ main:
   sd t0, 24(t1)
   ld ra, 8(sp)
   ld t0, (sp)
-  sd t0, 32(sp)
+  sd t0, 48(sp)
   addi sp, sp, 16
   addi sp, sp, -32
   sd ra, 24(sp)
-  ld t0, 48(sp)
+  ld t0, 64(sp)
   addi a0, t0, 0
   li a1, 1
   li a2, 42
   call rukaml_array_set_sysv
   ld ra, 24(sp)
   addi sp, sp, 32
-  sd a0, 8(sp)
-  ld t0, 16(sp)
+  sd a0, 24(sp)
+  ld t0, 32(sp)
   addi a0, t0, 0
   li a1, 1
   call rukaml_array_get_sysv
-  sd a0, (sp)
-  ld a0, (sp)
+  sd a0, 16(sp)
+  ld a0, 16(sp)
   call rukaml_print_int
   mv a0, zero
+  ld s0, (sp)
+  addi sp, sp, 16 # deallocate space for args
   ld ra, 24(sp)
   addi sp, sp, 32 # Deallocate for Pad, RA and 3 locals variables temp4, temp2, temp1
 #  fin

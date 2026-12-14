@@ -5,16 +5,32 @@ __lifted_lam_1:
   addi sp, sp, -16
   sd zero, (sp) # loc for temp5
   sd ra, 8(sp)
-  ld t0, 16(sp)
+  addi sp, sp, -32 # allocate space for args
+  sd s0, (sp)
+  sd s1, 8(sp)
+  sd s2, 16(sp)
+  mv s0, a0
+  mv s1, a1
+  mv s2, a2
+  mv t0, s0
   li t1, 0
 # going to do some arithmetic
   add  t2, t0, t1
-  sd t2, (sp)
-  ld t0, (sp)
-  addi a2, t0, 0
-  ld a0, 24(sp)
-  li a1, 1
-  call rukaml_applyN
+  sd t2, 32(sp)
+  ld t0, 32(sp)
+  addi a1, t0, 0
+  mv a0, s1
+  ld s0, (sp)
+  ld s1, 8(sp)
+  ld s2, 16(sp)
+  addi sp, sp, 32 # deallocate space for args
+  ld ra, 8(sp)
+  addi sp, sp, 16
+  tail rukaml_apply1
+  ld s0, (sp)
+  ld s1, 8(sp)
+  ld s2, 16(sp)
+  addi sp, sp, 32 # deallocate space for args
   ld ra, 8(sp)
   addi sp, sp, 16 # Deallocate for Pad, RA and 1 locals variables temp5
   ret # __lifted_lam_1
@@ -25,16 +41,32 @@ f:
   addi sp, sp, -16
   sd zero, (sp) # loc for temp7
   sd ra, 8(sp)
-  ld a0, 16(sp)
+  addi sp, sp, -32 # allocate space for args
+  sd s0, (sp)
+  sd s1, 8(sp)
+  sd s2, 16(sp)
+  mv s0, a0
+  mv s1, a1
+  mv s2, a2
+  mv a0, s0
   call rukaml_print_int
-  sd zero, (sp)
+  sd zero, 32(sp)
   lla a0, __lifted_lam_1
   li a1, 2
   call rukaml_alloc_closure
-  mv a2, a0
-  ld a0, 24(sp)
-  li a1, 1
-  call rukaml_applyN
+  mv a1, a0
+  mv a0, s1
+  ld s0, (sp)
+  ld s1, 8(sp)
+  ld s2, 16(sp)
+  addi sp, sp, 32 # deallocate space for args
+  ld ra, 8(sp)
+  addi sp, sp, 16
+  tail rukaml_apply1
+  ld s0, (sp)
+  ld s1, 8(sp)
+  ld s2, 16(sp)
+  addi sp, sp, 32 # deallocate space for args
   ld ra, 8(sp)
   addi sp, sp, 16 # Deallocate for Pad, RA and 1 locals variables temp7
   ret # f
@@ -45,7 +77,15 @@ __lifted_lam_3:
   addi sp, sp, -16
   sd ra, (sp)
   sd zero, 8(sp) # padding
+  addi sp, sp, -16 # allocate space for args
+  sd s0, (sp)
+  sd s1, 8(sp)
+  mv s0, a0
+  mv s1, a1
   li a0, 0
+  ld s0, (sp)
+  ld s1, 8(sp)
+  addi sp, sp, 16 # deallocate space for args
   ld ra, (sp)
   addi sp, sp, 16 # Deallocate for Pad, RA and 0 locals variables 
   ret # __lifted_lam_3
@@ -56,17 +96,32 @@ __lifted_lam_2:
   addi sp, sp, -16
   sd ra, (sp)
   sd zero, 8(sp) # padding
+  addi sp, sp, -16 # allocate space for args
+  sd s0, (sp)
+  sd s1, 8(sp)
+  mv s0, a0
+  mv s1, a1
 # Allocate args to call fun "f" with args
-  addi sp, sp, -16 # last_pos = 4
+  addi sp, sp, -16 # last_pos = 6
   li t0, 1
   sd t0, (sp) # constant
   lla a0, __lifted_lam_3
   li a1, 1
   call rukaml_alloc_closure
   sd a0, 8(sp)
-  call f
+  ld a1, 8(sp)
+  ld a0, (sp)
   addi sp, sp, 16 # deallocate 2 args
-  mv a0, a0
+# Init tail call with 2 args
+  ld s0, (sp)
+  ld s1, 8(sp)
+  addi sp, sp, 16 # deallocate space for args
+  ld ra, (sp)
+  addi sp, sp, 16 # Deallocate function frame for tail call
+  tail f
+  ld s0, (sp)
+  ld s1, 8(sp)
+  addi sp, sp, 16 # deallocate space for args
   ld ra, (sp)
   addi sp, sp, 16 # Deallocate for Pad, RA and 0 locals variables 
   ret # __lifted_lam_2
@@ -103,17 +158,24 @@ main:
   addi sp, sp, -16
   sd ra, (sp)
   sd zero, 8(sp) # padding
+  addi sp, sp, -16 # allocate space for args
+  sd s0, (sp)
+  mv s0, a0
 # Allocate args to call fun "f" with args
-  addi sp, sp, -16 # last_pos = 4
+  addi sp, sp, -16 # last_pos = 6
   li t0, 1
   sd t0, (sp) # constant
   lla a0, __lifted_lam_2
   li a1, 1
   call rukaml_alloc_closure
   sd a0, 8(sp)
-  call f
+  ld a1, 8(sp)
+  ld a0, (sp)
   addi sp, sp, 16 # deallocate 2 args
+  call f
   mv a0, a0
+  ld s0, (sp)
+  addi sp, sp, 16 # deallocate space for args
   ld ra, (sp)
   addi sp, sp, 16 # Deallocate for Pad, RA and 0 locals variables 
 #  fin
