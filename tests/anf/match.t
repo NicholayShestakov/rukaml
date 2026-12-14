@@ -619,3 +619,27 @@
                         (field2 + 3)
                    else match_failure 666 ))))
     with (1) match_failure 666 )
+
+
+  $ run << EOF
+  > type t = 
+  >   | A
+  >   | B of int
+  >   | C
+  > 
+  > let f x =
+  >   match x with
+  >   | B n -> n
+  > EOF
+  let f x =
+    (catch
+    (if (x = 0)
+    then exit 1
+    else (if (x = 2)
+         then exit 1
+         else let tag3 = block_tag x  in
+              (if (tag3 = 1)
+              then let field2 = block_nth x 0 in
+                   field2
+              else match_failure 666 )))
+    with (1) match_failure 666 )
