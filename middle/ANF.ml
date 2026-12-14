@@ -1179,7 +1179,7 @@ let anf =
               List.exists
                 (fun (p, _) ->
                    match p with
-                   | Typedtree.Tpat_constr _ -> true
+                   | Typedtree.Tpat_constr _ when constr_arity p > 0 -> true
                    | _ -> false)
                 all_branches
             in
@@ -1187,7 +1187,8 @@ let anf =
             let test p =
               match p with
               | Typedtree.Tpat_constr _ ->
-                cmp (AVar tag_var) (AConst (PConst_int (constr_info p).constr_idx))
+                let idx = AConst (PConst_int (constr_info p).constr_idx) in
+                if constr_arity p = 0 then cmp scrut_hd idx else cmp (AVar tag_var) idx
               | Tpat_const c -> cmp scrut_hd (AConst c)
               | _ -> failwiths "Incorrect pattern"
             in
