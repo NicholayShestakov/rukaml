@@ -45,15 +45,21 @@ module TailCall = struct
           (List.concat_map
              (Option.value ~default:[])
              [ parse_expr bthn; parse_expr bels ])
+      | CCatch (body, _, hdlr) ->
+        Some
+          (List.concat_map
+             (Option.value ~default:[])
+             [ parse_expr body; parse_expr hdlr ])
       | _ -> None
     in
     let unfiltered = Option.value (parse_expr expr) ~default:[] in
     (* Filter to include only tailcalls of top-level functions *)
-    let pats_names = List.filter_map
-      (function 
-       | Apat_var name -> Some name.Ident.hum_name
-       | _ -> None) 
-      pats 
+    let pats_names =
+      List.filter_map
+        (function
+          | Apat_var name -> Some name.Ident.hum_name
+          | _ -> None)
+        pats
     in
     List.filter (fun tc -> not (List.mem tc.Ident.hum_name pats_names)) unfiltered
   ;;
@@ -106,9 +112,11 @@ module TailCall = struct
          let space = calculate_stack_space key in
          let space_rounded = space + (space mod 2) in
          Hashtbl.replace funcs_stack_space key space_rounded)
-      keys;
-    (* Debug *)
-      (* Hashtbl.iter (fun k v -> 
+      keys
+  ;;
+
+  (* Debug *)
+  (* Hashtbl.iter (fun k v -> 
         print_endline @@ "Stack space of " ^ k.Ident.hum_name ^ " is " ^ string_of_int v; 
       ) funcs_stack_space;
 
@@ -116,13 +124,12 @@ module TailCall = struct
         let names = List.map (fun x -> x.Ident.hum_name) ks in
         print_endline @@ "Tailcalls of " ^ k.Ident.hum_name ^ " are [" ^ (String.concat ", " names) ^ "]"; 
       ) tailcalls; *)
-   
-  ;;
 
-  let get_stack_space name = 
+  let get_stack_space name =
     match Hashtbl.find_opt funcs_stack_space name with
     | Some space -> space
     | None -> failwith ("get_stack_space: not found `" ^ name.hum_name ^ "` function")
+  ;;
 
   let get_free_space name busy =
     let all_space = get_stack_space name in
