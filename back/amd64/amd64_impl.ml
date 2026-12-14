@@ -107,6 +107,7 @@ module Addr_of_local = struct
   let get_locals_count () = !last_pos
   let current : Ident.t option ref = ref None
   let get_current () = Option.get !current
+
   let clear () =
     Hashtbl.clear store;
     last_pos := 0
@@ -421,7 +422,10 @@ let allocate_locals ppf input_anf : now:unit -> unit =
     | CIte (_, th, el) ->
       helper th;
       helper el
-    | CConstruct _ | CTuple _ | CApp _ | CAtom _ -> ()
+    | CCatch (body, _, hdlr) ->
+      helper body;
+      helper hdlr
+    | CExit _ | CConstruct _ | CTuple _ | CApp _ | CAtom _ -> ()
   in
   helper input_anf;
   let count = List.length !names in
@@ -461,6 +465,7 @@ let list_iter_revindex ~f xs =
 
 let rec generate_body ppf body =
   let is_toplevel = Toplevel.is_toplevel in
+  let handlers = Hashtbl.create 8 in
   let open Frontend.Parsetree in
   let open Compile_lib in
   let allocate_args args =
@@ -922,7 +927,10 @@ let rec generate_body ppf body =
       then (
         let tailed_version = Printf.sprintf "rukaml_applyN_tailed_%d" (gensym ()) in
         printfn ppf "  mov rdi, %a" Addr_of_local.pp_local_exn f;
-        printfn ppf "  mov rsi, %d" (Opts.TailCall.get_stack_space (Addr_of_local.get_current()));
+        printfn
+          ppf
+          "  mov rsi, %d"
+          (Opts.TailCall.get_stack_space (Addr_of_local.get_current ()));
         printfn ppf "  call rukaml_applyN_is_tailable";
         printfn ppf "  cmp rax, 1";
         printfn ppf "  je %s" tailed_version;
@@ -998,7 +1006,7 @@ let rec generate_body ppf body =
         if
           Opts.is_permitted TailCall
           && is_tailcall dest
-          && formal_arity <= Opts.TailCall.get_stack_space (Addr_of_local.get_current())
+          && formal_arity <= Opts.TailCall.get_stack_space (Addr_of_local.get_current ())
         then (
           let to_remove = allocate_args (arg1 :: args) in
           for offset = formal_arity - 1 downto 0 do
@@ -1052,6 +1060,17 @@ let rec generate_body ppf body =
       emit_initialize_block dest ~fields:(x1 :: x2 :: xs) ~tag:0 ~name:"tuple"
     | CConstruct (tag, []) -> printfn ppf "  mov qword %a, %d" pp_dest dest tag
     | CConstruct (tag, fields) -> emit_initialize_block dest ~fields ~tag ~name:"adt"
+    | CCatch (body, e_lbl, handler) ->
+      let h_lab = Printf.sprintf "handler_%d" e_lbl in
+      let fin_lab = Printf.sprintf "catch_end_%d" (gensym ()) in
+      Hashtbl.replace handlers e_lbl h_lab;
+      helper dest body;
+      Hashtbl.remove handlers e_lbl;
+      printfn ppf "  jmp %s" fin_lab;
+      printfn ppf "%s:" h_lab;
+      helper dest handler;
+      printfn ppf "%s:" fin_lab
+    | CExit (e_lbl, _args) -> printfn ppf "  jmp %s" (Hashtbl.find handlers e_lbl)
     | rest ->
       printfn ppf ";;; TODO %s %d" __FUNCTION__ __LINE__;
       printfn ppf "; @[<h>%a@]" Compile_lib.ANF.pp_c rest;
